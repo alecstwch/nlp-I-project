@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="iso-8859-1" ?>
+<!DOCTYPE corpus SYSTEM "coarse-all-words.dtd">
+<corpus lang="en">
+<text id="d003">
+<sentence id="d003.s037">
+You
+can
+<instance id="d003.s037.t001" lemma="go" pos="v">go</instance>
+<instance id="d003.s037.t002" lemma="only" pos="r">only</instance>
+up
+or
+down
+-LRB-
+by
+<instance id="d003.s037.t003" lemma="heat" pos="v">heating</instance>
+the
+<instance id="d003.s037.t004" lemma="balloon" pos="n">balloon</instance>
+'s
+<instance id="d003.s037.t005" lemma="air" pos="n">air</instance>
+with
+a
+<instance id="d003.s037.t006" lemma="propane" pos="n">propane</instance>
+<instance id="d003.s037.t007" lemma="burner" pos="n">burner</instance>
+,
+which
+does
+<instance id="d003.s037.t008" lemma="make" pos="v">make</instance>
+the
+<instance id="d003.s037.t009" lemma="top" pos="n">top</instance>
+of
+your
+<instance id="d003.s037.t010" lemma="head" pos="n">head</instance>
+<instance id="d003.s037.t011" lemma="feel" pos="v">feel</instance>
+<instance id="d003.s037.t012" lemma="hot" pos="a">hot</instance>
+-RRB-
+and
+<instance id="d003.s037.t013" lemma="ride" pos="v">ride</instance>
+the
+<instance id="d003.s037.t014" lemma="air" pos="n">air</instance>
+<instance id="d003.s037.t015" lemma="current" pos="n">currents</instance>
+.
+</sentence>
+<sentence id="d003.s038">
+Which
+<instance id="d003.s038.t001" lemma="make" pos="v">makes</instance>
+the
+chase
+<instance id="d003.s038.t002" lemma="car" pos="n">car</instance>
+<instance id="d003.s038.t003" lemma="necessary" pos="a">necessary</instance>
+.
+</sentence>
+<sentence id="d003.s039">
+Most
+<instance id="d003.s039.t001" lemma="balloonist" pos="n">balloonists</instance>
+<instance id="d003.s039.t002" lemma="seldom" pos="r">seldom</instance>
+<instance id="d003.s039.t003" lemma="go" pos="v">go</instance>
+<instance id="d003.s039.t004" lemma="high" pos="a">higher</instance>
+than
+2
+,
+000
+<instance id="d003.s039.t005" lemma="foot" pos="n">feet</instance>
+and
+most
+<instance id="d003.s039.t006" lemma="average" pos="v">average</instance>
+a
+<instance id="d003.s039.t007" lemma="leisurely" pos="a">leisurely</instance>
+5-10
+<instance id="d003.s039.t008" lemma="mile" pos="n">miles</instance>
+an
+<instance id="d003.s039.t009" lemma="hour" pos="n">hour</instance>
+.
+</sentence>
+<sentence id="d003.s040">
+When
+the
+<instance id="d003.s040.t001" lemma="balloon" pos="n">balloon</instance>
+is
+<instance id="d003.s040.t002" lemma="cruise" pos="v">cruising</instance>
+<instance id="d003.s040.t003" lemma="along" pos="r">along</instance>
+at
+a
+<instance id="d003.s040.t004" lemma="steady" pos="a">steady</instance>
+<instance id="d003.s040.t005" lemma="altitude" pos="n">altitude</instance>
+there
+<instance id="d003.s040.t006" lemma="be" pos="v">is</instance>
+<instance id="d003.s040.t007" lemma="little" pos="a">little</instance>
+<instance id="d003.s040.t008" lemma="sense" pos="n">sense</instance>
+of
+<instance id="d003.s040.t009" lemma="motion" pos="n">motion</instance>
+.
+</sentence>
+</text>
+</corpus>
