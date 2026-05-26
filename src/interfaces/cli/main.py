@@ -1,19 +1,4 @@
-"""
-ACA Word Sense Disambiguation -- main entry point.
-
-Usage
------
-    python -m src.interfaces.cli.main [--cycles N] [--doc DOC_ID] [--runs K]
-
-The script:
-1. Loads the SemEval 2007 Task 7 corpus.
-2. Builds the ExtLesk integer dictionary from WordNet.
-3. For each requested document:
-     a. Builds the WSD environment graph.
-     b. Runs the ACA simulation (optionally K independent runs with majority vote).
-     c. Writes the answer file to data/results/.
-     d. Evaluates against the gold standard and prints P / R / F1.
-"""
+"""ACA Word Sense Disambiguation -- main entry point. Usage ----- python -m src.interfaces.cli.main [--cycles N] [--doc DOC_ID] [--runs K] The script: 1. Loads the SemEval 2007 Task 7 corpus. 2. Builds the ExtLesk integer dictionary from WordNet. 3. For each requested document: a. Builds the WSD environment graph. b. Runs the ACA simulation (optionally K independent runs with majority vote). c. Writes the answer file to data/results/. d. Evaluates against the gold standard and prints P / R / F1."""
 from __future__ import annotations
 
 import argparse
@@ -46,17 +31,12 @@ _RESULTS_DIR  = _PROJECT_ROOT / "data" / "results"
 _CLUSTER_FILE = _SEMEVAL_DIR / "scorer_and_gs" / "sense_clusters-21.senses"
 
 
-# ---------------------------------------------------------------------------
 # Majority vote helper
-# ---------------------------------------------------------------------------
 
 def _majority_vote(
     configurations: list[dict[str, str]]
 ) -> dict[str, str]:
-    """
-    For each instance, return the most frequently assigned sense across runs.
-    Ties are broken by the sense from the last run.
-    """
+    """For each instance, return the most frequently assigned sense across runs. Ties are broken by the sense from the last run."""
     if not configurations:
         return {}
     all_keys = set().union(*configurations)
@@ -67,9 +47,7 @@ def _majority_vote(
     return result
 
 
-# ---------------------------------------------------------------------------
 # Main
-# ---------------------------------------------------------------------------
 
 def main() -> None:
     parser = argparse.ArgumentParser(
@@ -91,9 +69,7 @@ def main() -> None:
     )
     args = parser.parse_args()
 
-    # ------------------------------------------------------------------
     # Download NLTK data if missing.
-    # ------------------------------------------------------------------
     for resource in ("wordnet", "omw-1.4"):
         try:
             nltk.data.find(f"corpora/{resource}")
@@ -103,9 +79,7 @@ def main() -> None:
 
     params = ACAParameters(cac=args.cycles)
 
-    # ------------------------------------------------------------------
     # Load corpus.
-    # ------------------------------------------------------------------
     print(f"Loading corpus from {_SEMEVAL_DIR} ...")
     repo = SemEvalCorpusRepository(corpus_dir=_SEMEVAL_DIR)
     documents = repo.load_documents()
@@ -119,9 +93,7 @@ def main() -> None:
     print(f"Loaded {len(documents)} document(s), "
           f"{total_instances} ambiguous instances total.")
 
-    # ------------------------------------------------------------------
     # Build Lesk dictionary (once for all documents).
-    # ------------------------------------------------------------------
     print("Building ExtLesk integer dictionary from WordNet ...")
     t0 = time.perf_counter()
     lesk_dict = build_lesk_dictionary(documents)
@@ -129,17 +101,13 @@ def main() -> None:
           f"{len(lesk_dict.sense_vectors)} sense vectors "
           f"(took {time.perf_counter() - t0:.1f}s).")
 
-    # ------------------------------------------------------------------
     # Load sense clusters for coarse-grained evaluation.
-    # ------------------------------------------------------------------
     sense_clusters = None
     if _CLUSTER_FILE.exists():
         sense_clusters = load_sense_clusters(_CLUSTER_FILE)
         print(f"Loaded {len(sense_clusters)} coarse-grained sense cluster entries.")
 
-    # ------------------------------------------------------------------
     # Process each document.
-    # ------------------------------------------------------------------
     _RESULTS_DIR.mkdir(parents=True, exist_ok=True)
     aggregate: dict[str, list] = {k: [] for k in ("correct", "attempted", "total")}
 
@@ -208,9 +176,7 @@ def main() -> None:
         else:
             print("  No gold standard available -- skipping evaluation.")
 
-    # ------------------------------------------------------------------
     # Aggregate metrics across all documents.
-    # ------------------------------------------------------------------
     if len(documents) > 1 and aggregate["total"]:
         total_correct   = sum(aggregate["correct"])
         total_attempted = sum(aggregate["attempted"])

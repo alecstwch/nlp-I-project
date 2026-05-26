@@ -19,34 +19,7 @@ def build_graph(
     lesk_dict: LeskDictionary,
     params: ACAParameters,
 ) -> WSDGraph:
-    """
-    Build a WSD environment graph for one document.
-
-    Graph hierarchy
-    ---------------
-    TextNode (one per document)
-    +-- SentenceNode (one per sentence)
-        +-- WordNode (one per ambiguous word instance)
-            +-- NestNode (one per WordNet sense)
-
-    Each level is connected to the next by a structural Edge.
-    All nodes start with energy = E0 (from params).
-    NestNode.definition_vector is taken from the LeskDictionary.
-
-    Parameters
-    ----------
-    document
-        The parsed corpus document.
-    lesk_dict
-        Pre-built ExtLesk integer dictionary (read-only).
-    params
-        Simulation parameters (used only for E0 initialisation here).
-
-    Returns
-    -------
-    WSDGraph
-        Fully initialised graph ready for the ACA simulation.
-    """
+    """Build a WSD environment graph for one document. Graph hierarchy --------------- TextNode (one per document) +-- SentenceNode (one per sentence) +-- WordNode (one per ambiguous word instance) +-- NestNode (one per WordNet sense) Each level is connected to the next by a structural Edge. All nodes start with energy = E0 (from params). NestNode.definition_vector is taken from the LeskDictionary. Parameters ---------- document The parsed corpus document. lesk_dict Pre-built ExtLesk integer dictionary (read-only). params Simulation parameters (used only for E0 initialisation here). Returns ------- WSDGraph Fully initialised graph ready for the ACA simulation."""
     graph = WSDGraph(text_id=document.doc_id)
     edge_counter = [0]  # mutable counter in closure
 
@@ -65,9 +38,7 @@ def build_graph(
         b.edges.append(edge)
         graph.edges.append(edge)
 
-    # ------------------------------------------------------------------
     # Text node (root)
-    # ------------------------------------------------------------------
     text_node = Node(
         node_id=document.doc_id,
         node_type=NodeType.TEXT,
@@ -75,9 +46,7 @@ def build_graph(
     )
     graph.nodes[text_node.node_id] = text_node
 
-    # ------------------------------------------------------------------
     # Sentence nodes
-    # ------------------------------------------------------------------
     for sentence in document.sentences:
         sent_node = Node(
             node_id=sentence.sentence_id,
@@ -87,9 +56,7 @@ def build_graph(
         graph.nodes[sent_node.node_id] = sent_node
         add_edge(text_node, sent_node)
 
-        # ------------------------------------------------------------------
         # Word nodes
-        # ------------------------------------------------------------------
         for inst in sentence.instances:
             word_node = WordNode(
                 node_id=inst.instance_id,
@@ -103,18 +70,14 @@ def build_graph(
             graph.word_nodes.append(word_node)
             add_edge(sent_node, word_node)
 
-            # ------------------------------------------------------------------
             # Nest nodes (one per WordNet sense)
-            # ------------------------------------------------------------------
             synsets = wn.synsets(inst.lemma, pos=inst.pos) or wn.synsets(inst.lemma)
             if not synsets:
                 # Fallback: create a single dummy nest so the word participates.
                 synsets = wn.synsets(inst.lemma)
 
             for syn in synsets:
-                # Find the lemma object that matches the instance's lemma.
-                # This gives us the correct sense_key for this specific word.
-                # One NestNode per synset (one sense per synset).
+                # Find the lemma object that matches the instance's lemma. This gives us the correct sense_key for this specific word. One NestNode per synset (one sense per synset).
                 matching_lemma = None
                 for lobj in syn.lemmas():
                     if lobj.name().lower() == inst.lemma.lower():

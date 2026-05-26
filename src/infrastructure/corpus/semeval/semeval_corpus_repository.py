@@ -12,57 +12,23 @@ from src.domain.graph.value_objects.types import InstanceId, SenseKey
 
 
 class SemEvalCorpusRepository(CorpusRepository):
-    """
-    Loads the SemEval 2007 Task 7 coarse-grained all-words corpus.
+    """Loads the SemEval 2007 Task 7 coarse-grained all-words corpus. Expected directory layout (corpus_dir): eng-coarse-all-words.xml - the annotated text corpus scorer_and_gs/ sample_answer_file.ans - (or the full gold standard .ans file) XML structure ------------- <corpus lang="en"> <text id="d001"> <sentence id="d001.s001"> plain token text <instance id="d001.s001.t001" lemma="editorial" pos="n">editorial</instance> ... </sentence> ... </text> ... </corpus> The `<instance>` elements are the ambiguous words to be disambiguated. Plain text tokens between elements are not stored. Gold-standard answer file format (one line per annotated instance): d001 d001.s001.t001 editorial%1:10:00:: ^doc ^instance_id ^sense_key(s, space separated)"""
 
-    Expected directory layout (corpus_dir):
-        eng-coarse-all-words.xml   - the annotated text corpus
-        scorer_and_gs/
-            sample_answer_file.ans - (or the full gold standard .ans file)
-
-    XML structure
-    -------------
-    <corpus lang="en">
-      <text id="d001">
-        <sentence id="d001.s001">
-          plain token text
-          <instance id="d001.s001.t001" lemma="editorial" pos="n">editorial</instance>
-          ...
-        </sentence>
-        ...
-      </text>
-      ...
-    </corpus>
-
-    The `<instance>` elements are the ambiguous words to be disambiguated.
-    Plain text tokens between elements are not stored.
-
-    Gold-standard answer file format (one line per annotated instance):
-        d001 d001.s001.t001 editorial%1:10:00::
-        ^doc ^instance_id   ^sense_key(s, space separated)
-    """
-
-    # Answer / key file format:
-    #   <doc_id> <instance_id> <sense_key1> [<sense_key2> ...] [!! lemma=...]
-    # Multiple sense keys appear for coarse-grained equivalents; we take all
-    # of them and return the first as the canonical key in load_gold_senses().
+    # Answer / key file format: <doc_id> <instance_id> <sense_key1> [<sense_key2> ...] [!! lemma=...] Multiple sense keys appear for coarse-grained equivalents; we take all of them and return the first as the canonical key in load_gold_senses().
     _ANSWER_LINE_RE = re.compile(
         r"^(?P<doc>\S+)\s+(?P<iid>\S+)\s+(?P<rest>.+)$"
     )
 
     def __init__(self, corpus_dir: Path, answer_file: Path | None = None) -> None:
         self._corpus_dir = corpus_dir
-        # Prefer the full gold-standard key file if present; fall back to the
-        # sample answer file that ships with the corpus.
+        # Prefer the full gold-standard key file if present; fall back to the sample answer file that ships with the corpus.
         if answer_file is None:
             full_key = corpus_dir / "scorer_and_gs" / "dataset21.test.key"
             sample   = corpus_dir / "scorer_and_gs" / "sample_answer_file.ans"
             answer_file = full_key if full_key.exists() else sample
         self._answer_file = answer_file
 
-    # ------------------------------------------------------------------
     # CorpusRepository interface
-    # ------------------------------------------------------------------
 
     def load_documents(self) -> list[Document]:
         xml_path = self._corpus_dir / "eng-coarse-all-words.xml"
@@ -70,15 +36,7 @@ class SemEvalCorpusRepository(CorpusRepository):
         return self._parse_xml(xml_path, gold)
 
     def load_gold_senses(self) -> dict[InstanceId, SenseKey]:
-        """
-        Load gold sense keys from the answer / key file.
-
-        Both formats are handled:
-        - Simple:  d001 d001.s001.t001 editorial%1:10:00::
-        - Full:    d001 d001.s001.t001 sense1 sense2 !! lemma=...
-
-        Returns a dict mapping instance_id to the first (canonical) sense key.
-        """
+        """Load gold sense keys from the answer / key file. Both formats are handled: - Simple: d001 d001.s001.t001 editorial%1:10:00:: - Full: d001 d001.s001.t001 sense1 sense2 !! lemma=... Returns a dict mapping instance_id to the first (canonical) sense key."""
         gold: dict[InstanceId, SenseKey] = {}
         if not self._answer_file.exists():
             return gold
@@ -101,17 +59,14 @@ class SemEvalCorpusRepository(CorpusRepository):
                 gold[m.group("iid")] = tokens[0]
         return gold
 
-    # ------------------------------------------------------------------
     # Internal helpers
-    # ------------------------------------------------------------------
 
     def _parse_xml(
         self,
         xml_path: Path,
         gold: dict[InstanceId, SenseKey],
     ) -> list[Document]:
-        # ElementTree cannot handle the DOCTYPE declaration in iso-8859-1
-        # files.  We read the raw bytes and let ET figure out the encoding.
+        # ElementTree cannot handle the DOCTYPE declaration in iso-8859-1 files.  We read the raw bytes and let ET figure out the encoding.
         with xml_path.open("rb") as fh:
             raw = fh.read()
 
@@ -169,12 +124,7 @@ class SemEvalCorpusRepository(CorpusRepository):
 
     @staticmethod
     def _normalise_pos(pos: str) -> str:
-        """
-        Map the SemEval POS tag to a single-character WordNet POS.
-
-        SemEval 2007 uses: n, v, a, r (already WordNet-compatible).
-        The method is a safety net for any variant spellings.
-        """
+        """Map the SemEval POS tag to a single-character WordNet POS. SemEval 2007 uses: n, v, a, r (already WordNet-compatible). The method is a safety net for any variant spellings."""
         mapping = {
             "n": "n", "noun": "n",
             "v": "v", "verb": "v",

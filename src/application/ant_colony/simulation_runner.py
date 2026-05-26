@@ -20,41 +20,17 @@ from src.domain.lesk.value_objects.lesk_dictionary import LeskDictionary
 from src.domain.graph.value_objects.types import OdourVector, MutableOdourVector
 
 
-# ---------------------------------------------------------------------------
-# Cached pairwise overlap -- avoids redundant computation in the global score.
-# The cache is keyed by (sorted tuple of indices_a, sorted tuple of indices_b)
-# which are already tuples (OdourVector).  The cache persists for the process
-# lifetime; collisions across documents are harmless (same index space).
-# ---------------------------------------------------------------------------
+# Cached pairwise overlap -- avoids redundant computation in the global score. The cache is keyed by (sorted tuple of indices_a, sorted tuple of indices_b) which are already tuples (OdourVector).  The cache persists for the process lifetime; collisions across documents are harmless (same index space).
 
 @lru_cache(maxsize=None)
 def _cached_overlap(vec_a: OdourVector, vec_b: OdourVector) -> int:
     return ext_lesk_overlap(vec_a, vec_b)
 
 
-# ---------------------------------------------------------------------------
 # Public entry point
-# ---------------------------------------------------------------------------
 
 def run_simulation(state: SimulationState) -> SimulationState:
-    """
-    Execute the full ACA simulation and return the updated state.
-
-    The simulation runs for `state.parameters.cac` cycles.
-    After each cycle the current WSD configuration is extracted and its
-    global score is computed; the best configuration is kept.
-
-    Parameters
-    ----------
-    state
-        Fully initialised SimulationState (graph + parameters + lesk_dict).
-
-    Returns
-    -------
-    SimulationState
-        The same object, mutated in-place, with `best_configuration` and
-        `best_score` populated.
-    """
+    """Execute the full ACA simulation and return the updated state. The simulation runs for `state.parameters.cac` cycles. After each cycle the current WSD configuration is extracted and its global score is computed; the best configuration is kept. Parameters ---------- state Fully initialised SimulationState (graph + parameters + lesk_dict). Returns ------- SimulationState The same object, mutated in-place, with `best_configuration` and `best_score` populated."""
     import time as _time
     params = state.parameters
     _t_start = _time.perf_counter()
@@ -71,41 +47,27 @@ def run_simulation(state: SimulationState) -> SimulationState:
     return state
 
 
-# ---------------------------------------------------------------------------
 # One cycle
-# ---------------------------------------------------------------------------
 
 def _run_cycle(state: SimulationState) -> None:
     params = state.parameters
     graph  = state.graph
 
-    # ------------------------------------------------------------------
     # Step 1: Cleanup -- remove dead ants and collapsed bridges
-    # ------------------------------------------------------------------
     _cleanup(state)
 
-    # ------------------------------------------------------------------
     # Step 2: Produce ants from nests
-    # ------------------------------------------------------------------
     for nest in graph.nests:
         _maybe_produce_ant(nest, state)
 
-    # ------------------------------------------------------------------
     # Step 3: Move each ant, possibly create a bridge
-    # ------------------------------------------------------------------
     for ant in list(state.living_ants):
         _move_ant(ant, state)
 
-    # ------------------------------------------------------------------
-    # Step 4: Update environment
-    #   a. Evaporate pheromone on all edges
-    #   b. Transfer energy from ants that are on nests (return deposit)
-    # ------------------------------------------------------------------
+    # Step 4: Update environment a. Evaporate pheromone on all edges b. Transfer energy from ants that are on nests (return deposit)
     _evaporate_pheromone(graph, params)
 
-    # ------------------------------------------------------------------
     # Step 5: Evaluate current configuration; track best
-    # ------------------------------------------------------------------
     config = graph.get_configuration()
     score  = _global_score(config, state.lesk_dict)
     if score > state.best_score or not state.best_configuration:
@@ -117,9 +79,7 @@ def _run_cycle(state: SimulationState) -> None:
         node.ants_visited_this_cycle.clear()
 
 
-# ---------------------------------------------------------------------------
 # Cleanup
-# ---------------------------------------------------------------------------
 
 def _cleanup(state: SimulationState) -> None:
     graph = state.graph
@@ -155,19 +115,10 @@ def _remove_bridge(bridge: Bridge, graph: WSDGraph) -> None:
         bridge.nest_b.edges.remove(bridge)
 
 
-# ---------------------------------------------------------------------------
 # Ant production
-# ---------------------------------------------------------------------------
 
 def _maybe_produce_ant(nest: NestNode, state: SimulationState) -> None:
-    """
-    Each nest node N has the opportunity to produce one ant per cycle.
-
-    Production probability (sigmoid):
-        P(NA) = arctan(E(N)) / pi  +  0.5
-
-    Cost: 1 unit of nest energy.  If energy < 1, no ant is produced.
-    """
+    """Each nest node N has the opportunity to produce one ant per cycle. Production probability (sigmoid): P(NA) = arctan(E(N)) / pi + 0.5 Cost: 1 unit of nest energy. If energy < 1, no ant is produced."""
     if nest.energy < 1.0:
         return
 
@@ -195,9 +146,7 @@ def _maybe_produce_ant(nest: NestNode, state: SimulationState) -> None:
     nest.ants_visited_this_cycle.append(ant)
 
 
-# ---------------------------------------------------------------------------
 # Ant movement
-# ---------------------------------------------------------------------------
 
 def _move_ant(ant: Ant, state: SimulationState) -> None:
     params = state.parameters
@@ -211,12 +160,7 @@ def _move_ant(ant: Ant, state: SimulationState) -> None:
     if not neighbours:
         return  # trapped -- stay put this step
 
-    # -------------------------------------------------------------------
-    # Special case: ant is adjacent to a potential friend nest.
-    # The paper says the ant can decide to step onto the friend nest
-    # and build a bridge, ignoring pheromone (Evalf(A) = 0) for that edge.
-    # We evaluate each candidate normally but handle nest bridging after.
-    # -------------------------------------------------------------------
+    # Special case: ant is adjacent to a potential friend nest. The paper says the ant can decide to step onto the friend nest and build a bridge, ignoring pheromone (Evalf(A) = 0) for that edge. We evaluate each candidate normally but handle nest bridging after.
     next_node = _choose_next_node(ant, neighbours, params, graph)
 
     # Check if the chosen node is a potential friend nest.
@@ -241,9 +185,7 @@ def _move_ant(ant: Ant, state: SimulationState) -> None:
     next_node.ants_present.append(ant)
     next_node.ants_visited_this_cycle.append(ant)
 
-    # -------------------------------------------------------------------
     # Update node state depending on mode.
-    # -------------------------------------------------------------------
     if ant.mode == AntMode.EXPLORATION:
         _exploration_arrive(ant, next_node, params)
     else:
@@ -251,10 +193,7 @@ def _move_ant(ant: Ant, state: SimulationState) -> None:
 
 
 def _update_mode(ant: Ant, params: ACAParameters) -> None:
-    """
-    Switch from EXPLORATION to RETURN with probability E(ant)/Emax,
-    or immediately when carrying capacity is reached.
-    """
+    """Switch from EXPLORATION to RETURN with probability E(ant)/Emax, or immediately when carrying capacity is reached."""
     if ant.mode == AntMode.RETURN:
         return
     p_return = ant.energy_carried / params.Emax
@@ -263,12 +202,7 @@ def _update_mode(ant: Ant, params: ACAParameters) -> None:
 
 
 def _candidate_moves(ant: Ant) -> list[tuple[Node, Edge]]:
-    """
-    Return (neighbour_node, edge) pairs reachable from the ant's current node.
-
-    The ant cannot immediately backtrack to the node it just came from
-    (previous_node rule), unless there is no other option.
-    """
+    """Return (neighbour_node, edge) pairs reachable from the ant's current node. The ant cannot immediately backtrack to the node it just came from (previous_node rule), unless there is no other option."""
     options: list[tuple[Node, Edge]] = []
     for edge in ant.current_node.edges:
         neighbour = edge.other_node(ant.current_node)
@@ -291,19 +225,7 @@ def _choose_next_node(
     params: ACAParameters,
     graph: WSDGraph,
 ) -> Node:
-    """
-    Select the next node by weighted random sampling.
-
-    Exploration:
-        Evalf(N) = E(N) / sum_of_all_node_energies
-        Evalf(A) = 1 - phi(A)   [avoid high-pheromone edges]
-
-    Return:
-        Evalf(N) = ExtLesk(V(N), V(ant)) / sum_of_all_lesk_scores
-        Evalf(A) = phi(A)        [follow high-pheromone edges]
-
-    The total evaluation is Evalf(N,A) = Evalf(N) + Evalf(A).
-    """
+    """Select the next node by weighted random sampling. Exploration: Evalf(N) = E(N) / sum_of_all_node_energies Evalf(A) = 1 - phi(A) [avoid high-pheromone edges] Return: Evalf(N) = ExtLesk(V(N), V(ant)) / sum_of_all_lesk_scores Evalf(A) = phi(A) [follow high-pheromone edges] The total evaluation is Evalf(N,A) = Evalf(N) + Evalf(A)."""
     if ant.mode == AntMode.EXPLORATION:
         return _choose_exploration(ant, candidates, graph)
     else:
@@ -315,9 +237,7 @@ def _choose_exploration(
     candidates: list[tuple[Node, Edge]],
     graph: WSDGraph,
 ) -> Node:
-    """
-    Exploration mode movement: favour high-energy nodes and low-pheromone edges.
-    """
+    """Exploration mode movement: favour high-energy nodes and low-pheromone edges."""
     # Normalise node energies.
     total_energy = sum(n.energy for n, _ in candidates) or 1.0
     # Max pheromone (for normalising edge evaluation).
@@ -337,9 +257,7 @@ def _choose_return(
     candidates: list[tuple[Node, Edge]],
     graph: WSDGraph,
 ) -> Node:
-    """
-    Return mode movement: follow pheromone trails and nodes with similar odour.
-    """
+    """Return mode movement: follow pheromone trails and nodes with similar odour."""
     lesk_scores: list[float] = []
     for node, _ in candidates:
         if isinstance(node, NestNode):
@@ -376,16 +294,10 @@ def _weighted_sample(
     return candidates[-1]
 
 
-# ---------------------------------------------------------------------------
 # Arrival actions
-# ---------------------------------------------------------------------------
 
 def _exploration_arrive(ant: Ant, node: Node, params: ACAParameters) -> None:
-    """
-    When an ant in EXPLORATION mode arrives on a node:
-    - Collect Ea units of energy from the node (capped at Emax).
-    - Deposit a fraction delta_V of its odour into the node's odour vector.
-    """
+    """When an ant in EXPLORATION mode arrives on a node: - Collect Ea units of energy from the node (capped at Emax). - Deposit a fraction delta_V of its odour into the node's odour vector."""
     # Collect energy.
     collect = min(params.Ea, node.energy, params.Emax - ant.energy_carried)
     node.energy           = max(0.0, node.energy - collect)
@@ -397,11 +309,7 @@ def _exploration_arrive(ant: Ant, node: Node, params: ACAParameters) -> None:
 
 
 def _return_arrive(ant: Ant, node: Node, params: ACAParameters) -> None:
-    """
-    When an ant in RETURN mode arrives on a node:
-    - If the node is the home nest, deposit carried energy there.
-    - Deposit a fraction delta_V of its odour into the node's odour vector.
-    """
+    """When an ant in RETURN mode arrives on a node: - If the node is the home nest, deposit carried energy there. - Deposit a fraction delta_V of its odour into the node's odour vector."""
     if node is ant.home_nest:
         node.energy        += ant.energy_carried
         ant.energy_carried  = 0.0
@@ -412,18 +320,7 @@ def _return_arrive(ant: Ant, node: Node, params: ACAParameters) -> None:
 
 
 def _deposit_odour(ant: Ant, node: Node, params: ACAParameters) -> None:
-    """
-    Deposit a random subset of the ant's odour vector components onto a
-    plain node's odour vector.
-
-    The paper: "ants deposit some of the components of its odour vector
-    (following a uniform distribution), which will be added to or will
-    replace existing components of the node's vector V(N)."
-
-    Implementation:
-    - Each component of the ant's odour is included with probability delta_V.
-    - The node's vector is kept sorted and trimmed to max length LV.
-    """
+    """Deposit a random subset of the ant's odour vector components onto a plain node's odour vector. The paper: "ants deposit some of the components of its odour vector (following a uniform distribution), which will be added to or will replace existing components of the node's vector V(N)." Implementation: - Each component of the ant's odour is included with probability delta_V. - The node's vector is kept sorted and trimmed to max length LV."""
     if not ant.odour_vector:
         return
 
@@ -440,9 +337,7 @@ def _deposit_odour(ant: Ant, node: Node, params: ACAParameters) -> None:
     node.odour_vector = sorted(current)[:params.LV]
 
 
-# ---------------------------------------------------------------------------
 # Bridge creation
-# ---------------------------------------------------------------------------
 
 def _create_bridge_if_needed(
     ant: Ant,
@@ -450,20 +345,7 @@ def _create_bridge_if_needed(
     graph: WSDGraph,
     state: SimulationState,
 ) -> None:
-    """
-    When a returning ant chooses to step onto a potential friend nest, build
-    a bridge between that nest and the ant's home nest (if one doesn't exist
-    already).
-
-    The bridge is then used by the ant to return directly home.
-
-    Decision
-    --------
-    The ant evaluates the friend nest using only Evalf(N) = ExtLesk score
-    (pheromone on the bridge edge is ignored: Evalf(A)=0 per the paper).
-    If the friend nest scores higher than at least one other candidate,
-    the ant goes there and builds a bridge.
-    """
+    """When a returning ant chooses to step onto a potential friend nest, build a bridge between that nest and the ant's home nest (if one doesn't exist already). The bridge is then used by the ant to return directly home. Decision -------- The ant evaluates the friend nest using only Evalf(N) = ExtLesk score (pheromone on the bridge edge is ignored: Evalf(A)=0 per the paper). If the friend nest scores higher than at least one other candidate, the ant goes there and builds a bridge."""
     params = state.parameters
 
     # Avoid duplicate bridges.
@@ -496,37 +378,21 @@ def _create_bridge_if_needed(
     graph.bridges.append(bridge)
 
 
-# ---------------------------------------------------------------------------
 # Pheromone evaporation
-# ---------------------------------------------------------------------------
 
 def _evaporate_pheromone(graph: WSDGraph, params: ACAParameters) -> None:
-    """
-    At the end of each cycle, reduce pheromone on all edges by factor (1-delta).
-    Pheromone is clamped to 0.
-    """
+    """At the end of each cycle, reduce pheromone on all edges by factor (1-delta). Pheromone is clamped to 0."""
     for edge in graph.all_edges():
         edge.pheromone = max(0.0, edge.pheromone * (1.0 - params.delta))
 
 
-# ---------------------------------------------------------------------------
 # Global score (fitness function)
-# ---------------------------------------------------------------------------
 
 def _global_score(
     config: dict[str, str],
     lesk_dict: LeskDictionary,
 ) -> float:
-    """
-    Compute the global WSD fitness score for a configuration.
-
-    Score(C) = sum_{i=1}^{m} sum_{j=i+1}^{m} ExtLesk(sense_i, sense_j)
-
-    This is the objective function described in Section 4.1 of the paper.
-    It is O(m^2) in the number of ambiguous words.
-    Pairwise overlaps are memoised via _cached_overlap to avoid redundant
-    computation across cycles (the configuration changes slowly).
-    """
+    """Compute the global WSD fitness score for a configuration. Score(C) = sum_{i=1}^{m} sum_{j=i+1}^{m} ExtLesk(sense_i, sense_j) This is the objective function described in Section 4.1 of the paper. It is O(m^2) in the number of ambiguous words. Pairwise overlaps are memoised via _cached_overlap to avoid redundant computation across cycles (the configuration changes slowly)."""
     sense_keys = list(config.values())
     total = 0.0
     for i in range(len(sense_keys)):
