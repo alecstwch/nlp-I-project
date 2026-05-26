@@ -9,7 +9,7 @@ from src.domain.graph.value_objects.types import InstanceId, SenseKey
 
 @dataclass(frozen=True)
 class Document:
-    """One text document from the SemEval 2007 Task 7 corpus. The corpus contains 5 documents from different domains. Each document is processed independently by the ACA (one WSD graph per document). Fields ------ doc_id The SemEval document identifier, e.g. "d001". sentences All sentences in this document, in order. gold_senses The gold-standard annotations loaded from the .ans file. Maps instance_id => sense_key. e.g. {"d001.s001.t001": "editorial%1:10:00::"} Empty dict if no gold standard is available."""
+    """One SemEval document with sentences, instances, and gold labels."""
 
     doc_id    : str
     sentences : tuple[Sentence, ...]

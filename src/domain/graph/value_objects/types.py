@@ -10,7 +10,7 @@ InstanceId: TypeAlias = str   # SemEval instance id - same string as a WordNode'
 PosTag    : TypeAlias = str   # part-of-speech tag: "n" | "v" | "a" | "r"
 WordIdx   : TypeAlias = int   # integer assigned to a word in the Lesk dictionary
 
-# Odour vector types Two distinct type aliases make this contract visible at the type level: - OdourVector        = tuple  => immutable  => used for nests and ants - MutableOdourVector = list   => mutable    => used for plain nodes (max len = LV)
+# Odour vectors: OdourVector (immutable tuple), MutableOdourVector (list).
 
 OdourVector        : TypeAlias = tuple[WordIdx, ...]  # fixed; nests and ants
 MutableOdourVector : TypeAlias = list[WordIdx]        # mutable; plain nodes

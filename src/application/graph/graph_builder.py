@@ -19,7 +19,7 @@ def build_graph(
     lesk_dict: LeskDictionary,
     params: ACAParameters,
 ) -> WSDGraph:
-    """Build a WSD environment graph for one document. Graph hierarchy --------------- TextNode (one per document) +-- SentenceNode (one per sentence) +-- WordNode (one per ambiguous word instance) +-- NestNode (one per WordNet sense) Each level is connected to the next by a structural Edge. All nodes start with energy = E0 (from params). NestNode.definition_vector is taken from the LeskDictionary. Parameters ---------- document The parsed corpus document. lesk_dict Pre-built ExtLesk integer dictionary (read-only). params Simulation parameters (used only for E0 initialisation here). Returns ------- WSDGraph Fully initialised graph ready for the ACA simulation."""
+    """Build the WSD graph for one document: text, sentences, words, nests."""
     graph = WSDGraph(text_id=document.doc_id)
     edge_counter = [0]  # mutable counter in closure
 
@@ -77,7 +77,7 @@ def build_graph(
                 synsets = wn.synsets(inst.lemma)
 
             for syn in synsets:
-                # Find the lemma object that matches the instance's lemma. This gives us the correct sense_key for this specific word. One NestNode per synset (one sense per synset).
+                # Use the matching lemma's sense key; one nest per synset.
                 matching_lemma = None
                 for lobj in syn.lemmas():
                     if lobj.name().lower() == inst.lemma.lower():

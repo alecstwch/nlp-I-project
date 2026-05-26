@@ -11,7 +11,7 @@ def write_answer_file(
     doc_id: str,
     output_path: Path,
 ) -> None:
-    """Write a WSD answer file in the SemEval 2007 format. Format (one line per instance): <doc_id> <instance_id> <sense_key> Example: d001 d001.s001.t001 editorial%1:10:00:: Parameters ---------- configuration Dict mapping instance_id => sense_key for all words in the document. doc_id The document identifier (e.g. "d001"). output_path Where to write the answer file."""
+    """Write a WSD configuration to a SemEval 2007 answer file."""
     output_path.parent.mkdir(parents=True, exist_ok=True)
     with output_path.open("w", encoding="utf-8") as fh:
         for instance_id in sorted(configuration):
@@ -24,7 +24,7 @@ def evaluate_configuration(
     gold: dict[InstanceId, SenseKey],
     sense_clusters: dict[SenseKey, frozenset[SenseKey]] | None = None,
 ) -> dict[str, float]:
-    """Compute Precision, Recall, and F1 for a predicted WSD configuration. This implements the coarse-grained evaluation used in SemEval 2007 Task 7: a prediction is correct if the predicted sense key is in the same coarse-grained cluster as the gold sense key. Parameters ---------- predicted The WSD configuration to evaluate. gold The gold-standard sense assignments. sense_clusters Optional mapping from a canonical sense key to the set of equivalent (coarse-grained) sense keys. If None, exact-match evaluation is used. Returns ------- dict with keys: "precision", "recall", "f1", "correct", "attempted", "total" """
+    """Compute precision, recall, and F1 against the gold standard."""
     total     = len(gold)
     attempted = len(predicted)
     correct   = 0
@@ -62,7 +62,7 @@ def evaluate_configuration(
 
 
 def load_sense_clusters(cluster_file: Path) -> dict[SenseKey, frozenset[SenseKey]]:
-    """Load the SemEval coarse-grained sense clusters file. File format: each line contains one or more sense keys separated by spaces. All sense keys on the same line belong to the same coarse-grained cluster. Example line: A%1:23:01:: A%1:23:00:: Returns a dict mapping every sense key to the frozenset of all sense keys in its cluster (including itself)."""
+    """Load SemEval coarse-grained sense clusters from the cluster file."""
     clusters: dict[SenseKey, frozenset[SenseKey]] = {}
     with cluster_file.open(encoding="utf-8", errors="replace") as fh:
         for line in fh:

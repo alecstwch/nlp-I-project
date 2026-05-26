@@ -6,7 +6,7 @@ from src.domain.corpus.entities.document import Document
 
 
 class CorpusRepository(ABC):
-    """Port (abstract interface) for loading corpus documents. The domain depends only on this abstract class. The concrete implementation lives in infrastructure/corpus/semeval/."""
+    """Abstract interface for loading corpus documents."""
 
     @abstractmethod
     def load_documents(self) -> list[Document]:
@@ -15,5 +15,5 @@ class CorpusRepository(ABC):
 
     @abstractmethod
     def load_gold_senses(self) -> dict[str, str]:
-        """Load the gold-standard sense assignments. Returns a flat dict mapping instance_id => sense_key across all documents."""
+        """Return instance_id => sense_key gold assignments."""
         ...

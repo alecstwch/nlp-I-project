@@ -1,4 +1,4 @@
-"""ACA Word Sense Disambiguation -- main entry point. Usage ----- python -m src.interfaces.cli.main [--cycles N] [--doc DOC_ID] [--runs K] The script: 1. Loads the SemEval 2007 Task 7 corpus. 2. Builds the ExtLesk integer dictionary from WordNet. 3. For each requested document: a. Builds the WSD environment graph. b. Runs the ACA simulation (optionally K independent runs with majority vote). c. Writes the answer file to data/results/. d. Evaluates against the gold standard and prints P / R / F1."""
+"""ACA WSD entry point. Run: python -m src.interfaces.cli.main [args]."""
 from __future__ import annotations
 
 import argparse
@@ -36,7 +36,7 @@ _CLUSTER_FILE = _SEMEVAL_DIR / "scorer_and_gs" / "sense_clusters-21.senses"
 def _majority_vote(
     configurations: list[dict[str, str]]
 ) -> dict[str, str]:
-    """For each instance, return the most frequently assigned sense across runs. Ties are broken by the sense from the last run."""
+    """Return the most common sense per instance; ties go to the last run."""
     if not configurations:
         return {}
     all_keys = set().union(*configurations)

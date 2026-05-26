@@ -7,20 +7,20 @@ from src.domain.graph.entities.node import Node
 from src.domain.graph.value_objects.node_type import NodeType
 from src.domain.graph.value_objects.types import InstanceId, PosTag
 
-# TYPE_CHECKING guard breaks the mutual dependency: WordNode.nests : list[NestNode]  and  NestNode.word_node : WordNode
+# TYPE_CHECKING guard prevents circular import between WordNode and NestNode.
 if TYPE_CHECKING:
     from src.domain.graph.entities.nest_node import NestNode
 
 
 @dataclass(eq=False, kw_only=True)
 class WordNode(Node):
-    """A word node anchors all possible senses (nests) of one word instance. Its children in the graph hierarchy are NestNode objects - one per sense available in WordNet for this lemma/POS combination. Role in WSD ----------- At the end of the simulation, the winning sense for this word is determined by `get_winning_nest()`: the nest with the highest energy. `instance_id` maps that decision back to the SemEval answer format: d001 d001.s001.t003 refer%2:38:00:: ^ ^ ^ doc instance_id winning_nest.sense_key The `nests` list also enables fast enemy detection: given any NestNode that is a child of this WordNode, all other entries in `nests` are its enemies. kw_only=True - see NestNode for the explanation."""
+    """Node for one ambiguous word instance; children are its NestNodes."""
 
     lemma       : str          # dictionary form,   e.g. "refer"
     pos         : PosTag       # part-of-speech:    "n" | "v" | "a" | "r"
     instance_id : InstanceId   # SemEval id,        e.g. "d001.s001.t003"
 
-    # All possible senses for this word.  Populated by the graph builder right after the WordNode is created.
+    # All possible senses; populated by the graph builder.
     nests : list[NestNode] = field(default_factory=list)
 
     # Validation
@@ -35,7 +35,7 @@ class WordNode(Node):
     # Domain helpers
 
     def get_winning_nest(self) -> NestNode | None:
-        """Return the nest with the highest energy - the current best sense. Called at the end of every cycle to build the configuration snapshot. In the final output this gives the WSD answer for this word instance. Returns None only if no senses exist (should not happen for corpus words; monosemous words will have exactly one nest which always wins)."""
+        """Return the nest with the highest energy (the predicted sense)."""
         if not self.nests:
             return None
         return max(self.nests, key=lambda n: n.energy)

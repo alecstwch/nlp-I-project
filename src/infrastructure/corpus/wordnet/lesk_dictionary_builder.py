@@ -14,7 +14,7 @@ from src.domain.graph.value_objects.types import WordIdx, SenseKey, OdourVector
 # Public factory function
 
 def build_lesk_dictionary(documents: list[Document]) -> LeskDictionary:
-    """Build the integer-indexed ExtLesk dictionary from WordNet. Steps ----- 1. Collect every synset reachable from the words in the corpus. 2. For each synset, gather its *expanded* definition: the bag-of-words union of the synset's own definition plus the definitions of all directly linked synsets (hypernyms, hyponyms, holonyms, meronyms, similar_tos, also_sees, attributes, entailments, causes) -- the ExtLesk expansion from Banerjee & Pedersen 2002. 3. Tokenise every definition and assign a unique integer to each word. 4. For each sense, sort its integer vector (enables O(m) intersection). Returns a LeskDictionary ready to be used throughout the simulation."""
+    """Build the integer-indexed ExtLesk dictionary from WordNet."""
     builder = _LeskDictionaryBuilder()
     return builder.build(documents)
 
@@ -58,7 +58,7 @@ class _LeskDictionaryBuilder:
     # ExtLesk expansion
 
     def _expanded_definition(self, syn: Synset) -> list[str]:
-        """Collect the bag-of-words over the synset and all related synsets. Relations included (following Banerjee & Pedersen 2002): hypernyms, hyponyms, holonyms, meronyms, similar_tos, also_sees, attributes, entailments, causes, verb_groups, pertainyms (via lemma)."""
+        """Gather all tokens from the synset and its related synsets."""
         related: set[Synset] = {syn}
 
         def _add(synsets: list[Synset]) -> None:
@@ -102,6 +102,6 @@ class _LeskDictionaryBuilder:
         return self._word_to_index[word]
 
     def _words_to_sorted_vector(self, words: list[str]) -> OdourVector:
-        """Convert a list of word tokens to a sorted tuple of unique integers. Sorting enables O(m) set-intersection in the ExtLesk scorer. Deduplication: each word contributes at most once to the vector (bag-of-words with binary weights, matching the paper's description)."""
+        """Convert word tokens to a sorted tuple of unique integer indices."""
         indices = sorted({self._word_to_int(w) for w in words})
         return tuple(indices)
